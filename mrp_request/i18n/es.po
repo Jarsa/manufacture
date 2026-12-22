@@ -114,7 +114,7 @@ msgid ""
 "3. If you click on *Request approval* button the user assigned as\n"
 "   approver will be added to the thread.\n"
 "4. If you are the approver you can either click on *Approve* or *Reject*\n"
-"   buttons.\n"
+"   buttons. Only managers can approve requests.\n"
 "5. Rejecting a MR will cancel it and propagate this cancellation to\n"
 "   destination moves.\n"
 "6. Approving a MR will allow you to create manufacturing orders.\n"
@@ -297,6 +297,7 @@ msgstr ""
 "3. Al hacer clic en *Solicitar aprobación*, el usuario asignado como aprobador\n"
 "   se agrega al hilo.\n"
 "4. Si eres el aprobador, puedes hacer clic en *Aprobar* o *Rechazar*.\n"
+"   Solo los gerentes pueden aprobar solicitudes.\n"
 "5. Rechazar una SF la cancela y propaga la cancelación a los movimientos\n"
 "   de destino.\n"
 "6. Aprobar una SF permite crear órdenes de fabricación.\n"
@@ -801,6 +802,15 @@ msgstr "Número de mensajes que requieren una acción"
 #: model:ir.model.fields,help:mrp_request.field_mrp_request__message_has_error_counter
 msgid "Number of messages with delivery error"
 msgstr "Número de mensajes con error de envío"
+
+#. module: mrp_request
+#. odoo-python
+#: code:addons/mrp_request/models/mrp_request.py:0
+msgid ""
+"Only manufacturing request managers can approve manufacturing requests."
+msgstr ""
+"Solo los gerentes de solicitudes de fabricación pueden aprobar solicitudes "
+"de fabricación."
 
 #. module: mrp_request
 #: model:ir.model.fields,field_description:mrp_request.field_mrp_request__orderpoint_id

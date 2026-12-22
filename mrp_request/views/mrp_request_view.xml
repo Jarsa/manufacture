@@ -160,7 +160,12 @@
                 decoration-muted="state in ('cancel')"
             >
                 <header>
-                    <button string="Approve" name="button_approved" type="object" />
+                    <button
+                        groups="mrp_request.group_mrp_request_manager"
+                        string="Approve"
+                        name="button_approved"
+                        type="object"
+                    />
                 </header>
                 <field name="name" readonly="state != 'draft'" />
                 <field name="product_id" readonly="state != 'draft'" />

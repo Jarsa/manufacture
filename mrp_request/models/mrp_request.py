@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 
 class MrpProductionRequest(models.Model):
@@ -256,17 +256,34 @@ class MrpProductionRequest(models.Model):
         default["name"] = "/"
         return super().copy(default)
 
+    @api.model
+    def _check_approval_allowed(self):
+        """Not a constraint because those are always evaluated as superuser."""
+        if not self.env.su and not self.env.user.has_group(
+            "mrp_request.group_mrp_request_manager"
+        ):
+            raise AccessError(
+                self.env._(
+                    "Only manufacturing request managers can approve "
+                    "manufacturing requests."
+                )
+            )
+
     @api.model_create_multi
     def create(self, vals_list):
         """Add sequence if name is not defined and subscribe to the thread
         the user assigned to the request."""
         vals_list = self._create_sequence(vals_list)
         requests = super().create(vals_list)
+        if "approved" in requests.mapped("state"):
+            self._check_approval_allowed()
         for request, vals in zip(requests, vals_list, strict=True):
             request._subscribe_assigned_user(vals)
         return requests
 
     def write(self, vals):
+        if vals.get("state") == "approved":
+            self._check_approval_allowed()
         res = super().write(vals)
         for request in self:
             request._subscribe_assigned_user(vals)

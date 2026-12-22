@@ -698,3 +698,71 @@ class TestMrpRequest(TransactionCase):
         self.assertEqual(mo.state, "to_close")
         self.assertEqual(request.manufactured_qty, 6.0)
         self.assertEqual(request.pending_qty, 0.0)
+
+    def _create_own_requests(self, count=1):
+        vals = {
+            "product_id": self.product.id,
+            "bom_id": self.bom.id,
+            "product_qty": 4.0,
+        }
+        return self.request_model.with_user(self.request_user).create(
+            [dict(vals) for _i in range(count)]
+        )
+
+    def test_22_approval_user(self):
+        """Users request the approval but they cannot approve in any way."""
+        requests = self._create_own_requests(2)
+        requests.button_to_approve()
+        self.assertEqual(set(requests.mapped("state")), {"to_approve"})
+        for records in (requests[0], requests):
+            with self.assertRaises(AccessError):
+                records.button_approved()
+            with self.assertRaises(AccessError):
+                records.write({"state": "approved"})
+        self.assertEqual(set(requests.mapped("state")), {"to_approve"})
+        vals = {"product_id": self.product.id, "bom_id": self.bom.id}
+        with self.assertRaises(AccessError):
+            requests.create(dict(vals, state="approved"))
+        with self.assertRaises(AccessError):
+            requests.with_context(default_state="approved").create(vals)
+        self.assertEqual(self._get_request(self.product), requests.sudo())
+
+    def test_23_approval_manager(self):
+        """Managers approve requests of any user."""
+        requests = self._create_own_requests(4).with_user(self.request_manager)
+        requests.button_to_approve()
+        requests[0].button_approved()
+        requests[1].write({"state": "approved"})
+        requests[2:].button_approved()
+        self.assertEqual(set(requests.mapped("state")), {"approved"})
+        request = requests.create(
+            {
+                "product_id": self.product.id,
+                "bom_id": self.bom.id,
+                "state": "approved",
+            }
+        )
+        self.assertEqual(request.state, "approved")
+
+    def test_24_approval_button_visibility(self):
+        """Only managers see the approve button, in the form and the list."""
+        for view_type in ("form", "list"):
+            for user, visible in (
+                (self.request_user, False),
+                (self.request_manager, True),
+            ):
+                with self.subTest(view_type=view_type, user=user.login):
+                    arch = self.request_model.with_user(user).get_view(
+                        view_type=view_type
+                    )["arch"]
+                    self.assertEqual('name="button_approved"' in arch, visible)
+
+    def test_25_approval_automated_flows(self):
+        """Procurements launched by users without access to requests still
+        create them to be approved, and code running as sudo can approve."""
+        self.rule_model = self.rule_model.with_user(self.test_user)
+        self.procure(self.product)
+        request = self._get_request(self.product)
+        self.assertEqual(request.state, "to_approve")
+        request.with_user(self.request_user).sudo().button_approved()
+        self.assertEqual(request.state, "approved")

@@ -93,7 +93,7 @@ To use this module, you need to:
 3. If you click on *Request approval* button the user assigned as
    approver will be added to the thread.
 4. If you are the approver you can either click on *Approve* or *Reject*
-   buttons.
+   buttons. Only managers can approve requests.
 5. Rejecting a MR will cancel it and propagate this cancellation to
    destination moves.
 6. Approving a MR will allow you to create manufacturing orders.
