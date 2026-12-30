@@ -228,6 +228,20 @@ class TestMrpRequest(TransactionCase):
         request = self._get_request(self.product_orderpoint)
         self.assertEqual(len(request), 1)
 
+    def test_qty_to_order_after_replenish(self):
+        """Ordering twice from the replenishment does not create two requests."""
+        self.assertEqual(self.orderpoint.qty_to_order, 50.0)
+        self.orderpoint.action_replenish()
+        request = self._get_request(self.product_orderpoint)
+        self.assertEqual(request.product_qty, 50.0)
+        self.assertFalse(self.orderpoint.qty_to_order)
+        # The second click is another transaction, with an empty cache
+        self.env.invalidate_all()
+        self.orderpoint.action_replenish()
+        self.assertEqual(self._get_request(self.product_orderpoint), request)
+        request.button_cancel()
+        self.assertEqual(self.orderpoint.qty_to_order, 50.0)
+
     def test_04_raise_errors(self):
         """Tests user errors raising properly."""
         with self.assertRaises(UserError):

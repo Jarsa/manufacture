@@ -182,7 +182,9 @@ class MrpProductionRequest(models.Model):
         inverse_name="created_mrp_request_id",
         string="Stock Movements of Produced Goods",
     )
-    orderpoint_id = fields.Many2one(comodel_name="stock.warehouse.orderpoint")
+    orderpoint_id = fields.Many2one(
+        comodel_name="stock.warehouse.orderpoint", index="btree_not_null"
+    )
 
     _name_uniq = models.Constraint(
         "unique(name, company_id)",
